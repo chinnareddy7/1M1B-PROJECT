@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EcoWise AI – Sustainable Lifestyle Advisor</title>
+<meta name="description" content="Small Actions, Big Impact for a Sustainable Future. Calculate your carbon footprint and get AI-powered recommendations." />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/recharts/umd/Recharts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  body{font-family:'Inter',system-ui,sans-serif;background:linear-gradient(135deg,#0f3d2e 0%,#1a5d44 50%,#2d8659 100%);min-height:100vh;color:#f0fdf4}
+  .glass{background:rgba(255,255,255,0.08);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.15);border-radius:1rem}
+  .glass-strong{background:rgba(255,255,255,0.14);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.22);border-radius:1rem}
+  .btn{background:linear-gradient(135deg,#10b981,#059669);color:white;padding:.7rem 1.4rem;border-radius:.6rem;font-weight:600;transition:transform .2s,box-shadow .2s;cursor:pointer;border:none}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(16,185,129,.4)}
+  .btn-ghost{background:rgba(255,255,255,.1);color:white;padding:.6rem 1.2rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.2);cursor:pointer}
+  .nav-link{padding:.5rem 1rem;border-radius:.5rem;color:#d1fae5;cursor:pointer;transition:background .2s}
+  .nav-link:hover,.nav-link.active{background:rgba(255,255,255,.15);color:white}
+  input,select,textarea{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:white;padding:.6rem .8rem;border-radius:.5rem;width:100%}
+  input::placeholder{color:rgba(255,255,255,.5)}
+  .fade-in{animation:fade .6s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect}=React;
+const {PieChart,Pie,Cell,LineChart,Line,BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,Legend}=Recharts;
+
+const STORAGE_KEY="ecowise_data";
+const loadData=()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{}}catch{return{}}};
+const saveData=(d)=>localStorage.setItem(STORAGE_KEY,JSON.stringify(d));
+
+// Carbon factors (kg CO2)
+const calcFootprint=(i)=>{
+  const travel=(+i.carKm||0)*0.21*52 + (+i.flights||0)*250 + (+i.publicKm||0)*0.05*52;
+  const energy=(+i.electricity||0)*0.4*12 + (+i.gas||0)*2.0*12;
+  const diet={vegan:1000,vegetarian:1700,mixed:2500,heavy:3300}[i.diet||"mixed"];
+  const shopping=(+i.shopping||0)*0.5*12;
+  return {travel:+travel.toFixed(0),energy:+energy.toFixed(0),diet,shopping:+shopping.toFixed(0),total:+(travel+energy+diet+shopping).toFixed(0)};
+};
+
+const COLORS=["#10b981","#34d399","#6ee7b7","#a7f3d0"];
+
+function Nav({page,setPage}){
+  const links=[["home","Home"],["calculator","Calculator"],["dashboard","Dashboard"],["chatbot","Eco Chat"],["impact","Impact"],["ethics","Responsible AI"]];
+  return <nav className="glass-strong sticky top-0 z-50 px-6 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="flex items-center gap-2 cursor-pointer" onClick={()=>setPage("home")}>
+      <span className="text-2xl">🌱</span>
+      <span className="font-bold text-xl">EcoWise AI</span>
+    </div>
+    <div className="flex flex-wrap gap-1">{links.map(([k,l])=><span key={k} className={"nav-link "+(page===k?"active":"")} onClick={()=>setPage(k)}>{l}</span>)}</div>
+  </nav>;
+}
+
+function Home({setPage}){
+  return <div className="fade-in max-w-6xl mx-auto px-6">
+    <section className="text-center py-16">
+      <div className="text-7xl mb-4">🌍</div>
+      <h1 className="text-5xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-emerald-200 to-green-400 bg-clip-text text-transparent">EcoWise AI</h1>
+      <p className="text-xl text-emerald-100 mb-2">Sustainable Lifestyle Advisor</p>
+      <p className="text-lg text-emerald-200/80 italic mb-8">"Small Actions, Big Impact for a Sustainable Future."</p>
+      <button className="btn text-lg" onClick={()=>setPage("calculator")}>Calculate Your Footprint →</button>
+    </section>
+    <section className="grid md:grid-cols-2 gap-6 mb-12">
+      <div className="glass p-6">
+        <h3 className="text-2xl font-bold mb-3">🎯 Our Mission</h3>
+        <p className="text-emerald-100">EcoWise AI empowers individuals to understand and reduce their carbon footprint through personalized, AI-generated sustainability recommendations.</p>
+      </div>
+      <div className="glass p-6">
+        <h3 className="text-2xl font-bold mb-3">✨ Key Features</h3>
+        <ul className="space-y-2 text-emerald-100">
+          <li>📊 Carbon footprint calculator</li>
+          <li>🤖 AI-powered eco advice</li>
+          <li>📈 Visual analytics dashboard</li>
+          <li>📄 Downloadable PDF reports</li>
+        </ul>
+      </div>
+    </section>
+    <section className="mb-12">
+      <h2 className="text-3xl font-bold text-center mb-6">UN Sustainable Development Goals</h2>
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="glass-strong p-6 border-l-4 border-emerald-400">
+          <div className="text-4xl mb-2">🌡️</div>
+          <h3 className="text-xl font-bold">SDG 13 — Climate Action</h3>
+          <p className="text-emerald-100 mt-2">Take urgent action to combat climate change and its impacts.</p>
+        </div>
+        <div className="glass-strong p-6 border-l-4 border-green-400">
+          <div className="text-4xl mb-2">♻️</div>
+          <h3 className="text-xl font-bold">SDG 12 — Responsible Consumption</h3>
+          <p className="text-emerald-100 mt-2">Ensure sustainable consumption and production patterns.</p>
+        </div>
+      </div>
+    </section>
+  </div>;
+}
+
+function Calculator({setPage}){
+  const [form,setForm]=useState(loadData().inputs||{carKm:50,flights:2,publicKm:30,electricity:300,gas:50,diet:"mixed",shopping:200});
+  const upd=(k,v)=>setForm({...form,[k]:v});
+  const submit=()=>{
+    const result=calcFootprint(form);
+    const d=loadData();
+    saveData({...d,inputs:form,result,history:[...(d.history||[]).slice(-11),{date:new Date().toISOString(),total:result.total}]});
+    setPage("dashboard");
+  };
+  return <div className="fade-in max-w-3xl mx-auto px-6">
+    <h1 className="text-4xl font-bold mb-2">🧮 Carbon Footprint Calculator</h1>
+    <p className="text-emerald-200 mb-6">Estimate your annual CO₂ emissions in kilograms.</p>
+    <div className="glass-strong p-6 space-y-5">
+      <Section title="🚗 Travel">
+        <Field label="Car km / week"><input type="number" value={form.carKm} onChange={e=>upd("carKm",e.target.value)}/></Field>
+        <Field label="Flights / year"><input type="number" value={form.flights} onChange={e=>upd("flights",e.target.value)}/></Field>
+        <Field label="Public transit km / week"><input type="number" value={form.publicKm} onChange={e=>upd("publicKm",e.target.value)}/></Field>
+      </Section>
+      <Section title="⚡ Energy">
+        <Field label="Electricity kWh / month"><input type="number" value={form.electricity} onChange={e=>upd("electricity",e.target.value)}/></Field>
+        <Field label="Gas therms / month"><input type="number" value={form.gas} onChange={e=>upd("gas",e.target.value)}/></Field>
+      </Section>
+      <Section title="🍽️ Lifestyle">
+        <Field label="Diet"><select value={form.diet} onChange={e=>upd("diet",e.target.value)}>
+          <option value="vegan">Vegan</option><option value="vegetarian">Vegetarian</option>
+          <option value="mixed">Mixed</option><option value="heavy">Heavy meat</option>
+        </select></Field>
+        <Field label="Shopping $ / month"><input type="number" value={form.shopping} onChange={e=>upd("shopping",e.target.value)}/></Field>
+      </Section>
+      <button className="btn w-full text-lg" onClick={submit}>Calculate & View Dashboard</button>
+    </div>
+  </div>;
+}
+const Section=({title,children})=><div><h3 className="font-bold mb-3 text-emerald-200">{title}</h3><div className="grid md:grid-cols-2 gap-4">{children}</div></div>;
+const Field=({label,children})=><label className="block"><span className="text-sm text-emerald-100 block mb-1">{label}</span>{children}</label>;
+
+function Dashboard(){
+  const data=loadData();
+  if(!data.result) return <div className="max-w-3xl mx-auto px-6 text-center"><p className="text-xl">No data yet. Use the Calculator first.</p></div>;
+  const r=data.result;
+  const pieData=[{name:"Travel",value:r.travel},{name:"Energy",value:r.energy},{name:"Diet",value:r.diet},{name:"Shopping",value:r.shopping}];
+  const history=(data.history||[]).map((h,i)=>({month:`#${i+1}`,co2:h.total}));
+  const tips=[
+    r.travel>2000&&"🚲 Consider biking or public transit for short trips.",
+    r.energy>2000&&"💡 Switch to LED bulbs and unplug idle electronics.",
+    r.diet>=2500&&"🥗 Try 2-3 plant-based meals per week.",
+    r.shopping>1500&&"🛍️ Buy second-hand and choose durable goods.",
+  ].filter(Boolean);
+  const avg=4800;
+  const downloadPDF=()=>{
+    const {jsPDF}=window.jspdf;const doc=new jsPDF();
+    doc.setFontSize(22);doc.text("EcoWise AI — Sustainability Report",20,25);
+    doc.setFontSize(12);doc.text(`Generated: ${new Date().toLocaleDateString()}`,20,35);
+    doc.setFontSize(16);doc.text(`Total Annual CO2: ${r.total} kg`,20,55);
+    doc.setFontSize(12);
+    doc.text(`Travel: ${r.travel} kg`,20,70);
+    doc.text(`Energy: ${r.energy} kg`,20,80);
+    doc.text(`Diet:   ${r.diet} kg`,20,90);
+    doc.text(`Shopping: ${r.shopping} kg`,20,100);
+    doc.text("Recommendations:",20,120);
+    tips.forEach((t,i)=>doc.text(`- ${t.replace(/[^\x00-\x7F]/g,"")}`,20,130+i*10));
+    doc.save("ecowise-report.pdf");
+  };
+  return <div className="fade-in max-w-6xl mx-auto px-6 space-y-6">
+    <div className="flex justify-between items-center flex-wrap gap-3">
+      <h1 className="text-4xl font-bold">📊 Your Dashboard</h1>
+      <button className="btn" onClick={downloadPDF}>📄 Download PDF Report</button>
+    </div>
+    <div className="grid md:grid-cols-4 gap-4">
+      <Stat label="Total CO₂" value={`${r.total} kg`} sub="per year"/>
+      <Stat label="vs Average" value={`${Math.round((r.total/avg-1)*100)}%`} sub={r.total<avg?"below avg ✅":"above avg"}/>
+      <Stat label="Trees needed" value={Math.round(r.total/21)} sub="to offset"/>
+      <Stat label="Biggest source" value={pieData.sort((a,b)=>b.value-a.value)[0].name} sub=""/>
+    </div>
+    <div className="grid md:grid-cols-2 gap-6">
+      <div className="glass p-6"><h3 className="font-bold mb-3">Breakdown</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <PieChart><Pie data={pieData} dataKey="value" nameKey="name" outerRadius={90} label>
+            {pieData.map((_,i)=><Cell key={i} fill={COLORS[i]}/>)}
+          </Pie><Tooltip/><Legend/></PieChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="glass p-6"><h3 className="font-bold mb-3">History</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <LineChart data={history.length?history:[{month:"#1",co2:r.total}]}>
+            <XAxis dataKey="month" stroke="#a7f3d0"/><YAxis stroke="#a7f3d0"/><Tooltip/>
+            <Line type="monotone" dataKey="co2" stroke="#10b981" strokeWidth={3}/>
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="glass p-6 md:col-span-2"><h3 className="font-bold mb-3">Category Comparison (kg CO₂)</h3>
+        <ResponsiveContainer width="100%" height={240}>
+          <BarChart data={pieData}><XAxis dataKey="name" stroke="#a7f3d0"/><YAxis stroke="#a7f3d0"/><Tooltip/>
+            <Bar dataKey="value" fill="#10b981"/></BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+    <div className="glass-strong p-6">
+      <h3 className="text-xl font-bold mb-3">🌟 Personalized Recommendations</h3>
+      <ul className="space-y-2">{tips.length?tips.map((t,i)=><li key={i} className="text-emerald-100">{t}</li>):<li>Excellent! You're already living sustainably. 🌿</li>}</ul>
+    </div>
+  </div>;
+}
+const Stat=({label,value,sub})=><div className="glass p-5"><div className="text-sm text-emerald-200">{label}</div><div className="text-3xl font-bold mt-1">{value}</div><div className="text-xs text-emerald-300 mt-1">{sub}</div></div>;
+
+function Chatbot(){
+  const [msgs,setMsgs]=useState([{role:"bot",text:"Hi! I'm your EcoWise AI assistant. Ask me anything about sustainable living. 🌱"}]);
+  const [input,setInput]=useState("");
+  const responses={
+    plastic:"Reduce single-use plastics by carrying a reusable bottle, bag, and coffee cup. Buy in bulk where possible.",
+    energy:"Unplug devices when not in use, switch to LEDs, and consider a smart thermostat — can cut energy use 10-20%.",
+    food:"Eat more plant-based meals, buy local & seasonal, and compost food scraps to reduce methane emissions.",
+    travel:"Walk, bike or take transit for short trips. Combine errands. Fly less — one fewer long flight saves ~1 ton CO₂.",
+    water:"Take shorter showers, fix leaks, and install low-flow fixtures. Saves water AND the energy to heat it.",
+    recycle:"Rinse containers, separate by type, and check local guidelines. Reduce and reuse before recycling."
+  };
+  const send=()=>{
+    if(!input.trim())return;
+    const q=input.toLowerCase();
+    const key=Object.keys(responses).find(k=>q.includes(k));
+    const reply=key?responses[key]:"Great question! Try small swaps: reusable bags, plant-based meals, efficient transport, and mindful consumption. Every action counts! 🌍";
+    setMsgs([...msgs,{role:"user",text:input},{role:"bot",text:reply}]);
+    setInput("");
+  };
+  return <div className="fade-in max-w-3xl mx-auto px-6">
+    <h1 className="text-4xl font-bold mb-4">🤖 Eco Chatbot</h1>
+    <div className="glass-strong p-4 h-[500px] flex flex-col">
+      <div className="flex-1 overflow-y-auto space-y-3 mb-3">
+        {msgs.map((m,i)=><div key={i} className={"flex "+(m.role==="user"?"justify-end":"justify-start")}>
+          <div className={"max-w-[80%] p-3 rounded-2xl "+(m.role==="user"?"bg-emerald-600":"glass")}>{m.text}</div>
+        </div>)}
+      </div>
+      <div className="flex gap-2">
+        <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder="Ask about energy, food, travel, plastic..."/>
+        <button className="btn" onClick={send}>Send</button>
+      </div>
+    </div>
+  </div>;
+}
+
+function Impact(){
+  const [habits,setHabits]=useState(loadData().habits||{bike:0,veggie:0,reusable:0,led:0});
+  const upd=(k,v)=>{const n={...habits,[k]:Math.max(0,+v||0)};setHabits(n);const d=loadData();saveData({...d,habits:n})};
+  const co2=habits.bike*2.6+habits.veggie*2.5+habits.reusable*0.2+habits.led*0.5;
+  const trees=Math.round(co2/21*10)/10;const water=Math.round(co2*150);
+  return <div className="fade-in max-w-4xl mx-auto px-6">
+    <h1 className="text-4xl font-bold mb-2">🌿 Impact Tracker</h1>
+    <p className="text-emerald-200 mb-6">Track sustainable habits and see your real-world impact.</p>
+    <div className="grid md:grid-cols-2 gap-4 mb-6">
+      {[["bike","🚲 Bike trips this week",2.6],["veggie","🥗 Plant-based meals",2.5],["reusable","♻️ Reusable items used",0.2],["led","💡 LED bulbs installed",0.5]].map(([k,l,f])=>
+        <div key={k} className="glass p-4">
+          <label className="text-sm text-emerald-100">{l}</label>
+          <input type="number" value={habits[k]} onChange={e=>upd(k,e.target.value)} className="mt-2"/>
+          <div className="text-xs text-emerald-300 mt-1">Saves ~{(habits[k]*f).toFixed(1)} kg CO₂</div>
+        </div>)}
+    </div>
+    <div className="grid md:grid-cols-3 gap-4">
+      <Stat label="CO₂ Saved" value={`${co2.toFixed(1)} kg`} sub="from your habits"/>
+      <Stat label="🌳 Tree equivalent" value={trees} sub="trees / year"/>
+      <Stat label="💧 Water saved" value={`${water} L`} sub="estimated"/>
+    </div>
+  </div>;
+}
+
+function Ethics(){
+  return <div className="fade-in max-w-4xl mx-auto px-6">
+    <h1 className="text-4xl font-bold mb-6">🛡️ Responsible AI</h1>
+    <div className="space-y-4">
+      <div className="glass-strong p-6"><h3 className="text-xl font-bold mb-2">🔒 Privacy First</h3>
+        <p className="text-emerald-100">All your data is stored locally in your browser. We do not collect, transmit, or sell personal information.</p></div>
+      <div className="glass-strong p-6"><h3 className="text-xl font-bold mb-2">🧮 Transparent Estimates</h3>
+        <p className="text-emerald-100">Carbon calculations use publicly available average emission factors. Results are estimates for awareness, not precise audits.</p></div>
+      <div className="glass-strong p-6"><h3 className="text-xl font-bold mb-2">🤝 Fairness</h3>
+        <p className="text-emerald-100">Recommendations are general guidance and may not fit every situation. Use your judgment and local context.</p></div>
+      <div className="glass-strong p-6"><h3 className="text-xl font-bold mb-2">🌍 Aligned With Global Goals</h3>
+        <p className="text-emerald-100">Built to support SDG 13 (Climate Action) and SDG 12 (Responsible Consumption).</p></div>
+    </div>
+  </div>;
+}
+
+function App(){
+  const [page,setPage]=useState("home");
+  const pages={home:<Home setPage={setPage}/>,calculator:<Calculator setPage={setPage}/>,dashboard:<Dashboard/>,chatbot:<Chatbot/>,impact:<Impact/>,ethics:<Ethics/>};
+  return <div className="min-h-screen pb-16">
+    <Nav page={page} setPage={setPage}/>
+    {pages[page]}
+    <footer className="text-center text-emerald-300/60 text-sm mt-16 px-6">© 2026 EcoWise AI — Small Actions, Big Impact 🌱</footer>
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
